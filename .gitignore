@@ -1,0 +1,9 @@
+# Google Timeline data — never commit personal location history
+*.json
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/

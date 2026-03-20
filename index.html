@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline Visualizer Pro - Interactive Location History</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- App Header -->
+    <header class="app-header" id="appHeader">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo">🗺️</div>
+                <div>
+                    <div class="app-title">Timeline Visualizer Pro</div>
+                    <div class="app-subtitle">Interactive Location History Analysis</div>
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <div class="control-group">
+                    <label>📊 Mode:</label>
+                    <select id="dateMode" class="date-picker" onchange="toggleDateMode()">
+                        <option value="range">Date Range</option>
+                        <option value="single">Single Day</option>
+                    </select>
+                </div>
+
+                <div class="control-group" id="rangeControls">
+                    <label>📅 Start Date:</label>
+                    <input type="date" id="startDate" class="date-picker">
+                    <label>📅 End Date:</label>
+                    <input type="date" id="endDate" class="date-picker">
+                </div>
+
+                <div class="control-group" id="singleControls" style="display: none;">
+                    <label>📅 Select Date:</label>
+                    <input type="date" id="singleDate" class="date-picker">
+                </div>
+
+                <button class="btn btn-primary" onclick="processData()">
+                    ⚡ Generate Visualization
+                </button>
+
+                <button class="btn btn-secondary" id="fullscreenBtn" onclick="toggleFullscreen()" style="display: none;">
+                    🖥️ Fullscreen Map
+                </button>
+
+                <button class="btn btn-secondary" id="browserFullscreenBtn" onclick="toggleBrowserFullscreen()" style="display: none;" title="Press F to exit">
+                    ⛶ Full Browser
+                </button>
+
+                <div class="control-group" id="exportControls" style="display: none;">
+                    <label>💾 Export:</label>
+                    <button class="btn btn-secondary" onclick="exportData('csv')">CSV</button>
+                    <button class="btn btn-secondary" onclick="exportData('gpx')">GPX</button>
+                    <button class="btn btn-secondary" onclick="exportData('geojson')">GeoJSON</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Close Fullscreen Button -->
+    <button class="close-fullscreen-btn" id="closeFullscreenBtn" type="button">
+        ✕ Exit Fullscreen
+    </button>
+
+    <!-- Exit Browser Fullscreen Button -->
+    <button class="exit-browser-fullscreen-btn" id="exitBrowserFullscreenBtn" type="button">
+        ✕ Exit Full Browser (F)
+    </button>
+
+    <!-- Stats Toggle Button (Fullscreen) -->
+    <button class="stats-toggle" id="statsToggle" onclick="toggleStatsPanel()" title="Toggle Stats">
+        📊
+    </button>
+
+    <!-- Reload Banner -->
+    <div class="reload-banner" id="reloadBanner" style="display: none;">
+        <span id="reloadBannerText"></span>
+        <button class="btn btn-primary" id="reloadBannerBtn" style="padding: 6px 14px; font-size: 13px;">Reload</button>
+        <button class="btn btn-secondary" id="reloadBannerDismiss" style="padding: 6px 10px; font-size: 13px;">✕</button>
+    </div>
+
+    <!-- File Upload Area -->
+    <div class="file-upload-area" id="uploadArea">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text">Drop your Google Timeline JSON file here</div>
+        <div class="upload-subtext">or click to select a file • Supports JSON files up to 100MB</div>
+        <div class="upload-privacy">🔒 Your data never leaves your device — all processing happens locally in your browser</div>
+        <input type="file" id="fileInput" accept=".json" style="display: none;">
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <!-- Stats Panel -->
+    <div class="stats-panel" id="statsPanel">
+        <div class="stats-title">📊 Journey Analytics</div>
+        <div class="stat-item">
+            <span class="stat-label">Total Points</span>
+            <span class="stat-value" id="totalPoints">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Activities</span>
+            <span class="stat-value" id="totalActivities">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Visits</span>
+            <span class="stat-value" id="totalVisits">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Trips</span>
+            <span class="stat-value" id="totalTrips">—</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Distance</span>
+            <span class="stat-value" id="totalDistance">0 km</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Time Moving</span>
+            <span class="stat-value" id="totalMovingTime">—</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Duration</span>
+            <span class="stat-value" id="totalDuration">0 days</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+    </div>
+
+    <!-- Timeline Toggle Button -->
+    <button class="timeline-toggle" id="timelineToggle" onclick="toggleTimeline()">
+        📽️ Show Timeline Controls
+    </button>
+
+    <!-- Timeline Controls -->
+    <div class="timeline-container" id="timelineContainer">
+        <div class="timeline-header">
+            <div class="timeline-title">🎬 Timeline Navigation</div>
+            <div>
+                <div class="timeline-info" id="timelineInfo">
+                    Point 0 of 0 • Ready to explore
+                </div>
+                <button class="timeline-close" onclick="closeTimeline()" title="Close Timeline">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <div class="timeline-controls">
+            <button class="play-button" id="playButton" onclick="togglePlayback()">
+                ▶️
+            </button>
+
+            <input type="range" class="timeline-slider" id="timelineSlider"
+                   min="0" max="100" value="0"
+                   oninput="updateTimelinePosition(this.value)">
+
+            <div class="speed-control">
+                <span>Speed:</span>
+                <select class="speed-select" id="speedSelect" onchange="updatePlaybackSpeed()">
+                    <option value="2000">Slow</option>
+                    <option value="1000" selected>Normal</option>
+                    <option value="500">Fast</option>
+                    <option value="200">Very Fast</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="font-size: 11px; color: #666; text-align: center; margin-top: 10px;">
+            <strong>⌨️ Keyboard:</strong> Space = Play/Pause • ← → = Step • Home/End = Jump • ESC = Stop
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+        <div class="legend-title">Legend</div>
+        <div class="legend-item">
+            <div class="legend-dot" style="background: #4CAF50;"></div>
+            <span>Timeline Points</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot" style="background: #2196F3;"></div>
+            <span>Activities</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot" style="background: #f44336;"></div>
+            <span>Visits</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot" style="background: #9C27B0;"></div>
+            <span>Trip Memories</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-dot" style="background: #FFD700;"></div>
+            <span>Current Position</span>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h3>Processing Your Journey</h3>
+            <p>Analyzing timeline data and creating visualization...</p>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/parser.js"></script>
+    <script src="js/timeline.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
