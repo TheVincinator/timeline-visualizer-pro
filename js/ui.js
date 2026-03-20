@@ -1,13 +1,10 @@
 function showNotification(message, type = 'info', duration = 3000) {
     const notification = document.createElement('div');
     notification.className = `notification ${type}`;
+    const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'warning' ? '⚠️' : 'ℹ️';
     notification.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 16px;">
-                ${type === 'success' ? '✅' :
-                  type === 'error' ? '❌' :
-                  type === 'warning' ? '⚠️' : 'ℹ️'}
-            </span>
+        <div class="notification-inner">
+            <span class="notification-icon">${icon}</span>
             <span>${message}</span>
         </div>
     `;
